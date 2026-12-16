@@ -15,12 +15,17 @@
   function say(s){ try{ parent.postMessage({nxDemo:s,v:v,author:who},'*'); }catch(e){} }
   /* nom de la chaine YouTube : l'app et la TV l'affichent sous la video (credit de l'auteur) */
   function by(p){ try{ var d=p.getVideoData&&p.getVideoData(); if(d&&d.author) who=String(d.author); }catch(e){} }
+  /* Nos propres videos (chaine Coach DM) : 15 premieres s = boucle de seance,
+     la suite (Technique breakdown) ne se voit que dans le lecteur YouTube complet. */
+  var LOOP_END=15, OWN=/coach\s*dm/i;
+  function own(){ return OWN.test(who); }
   if(!/^[\w-]{11}$/.test(v)){ say('error'); return; }
   window.onYouTubeIframeAPIReady=function(){
     new YT.Player('p',{videoId:v,host:'https://www.youtube-nocookie.com',
       playerVars:{autoplay:1,mute:1,playsinline:1,loop:1,playlist:v,controls:0,rel:0,modestbranding:1,iv_load_policy:3,disablekb:1,fs:0},
       events:{
         onReady:function(e){ e.target.mute(); e.target.playVideo(); by(e.target); say('ready');
+          var P=e.target; setInterval(function(){ try{ if(own()&&P.getCurrentTime()>=LOOP_END) P.seekTo(0,true); }catch(x){} },200);
           /* iPhone en mode economie d'energie : la lecture auto est refusee -> on le dit a l'app (un toucher lance la video) */
           setTimeout(function(){ try{ if(e.target.getPlayerState()!==1) say('blocked'); }catch(x){} },3000); },
         onStateChange:function(e){ if(e.data===1){ by(e.target); say('playing'); } if(e.data===0){ e.target.seekTo(0); e.target.playVideo(); } },
