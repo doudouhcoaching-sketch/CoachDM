@@ -309,7 +309,7 @@ document.querySelectorAll('#lang-seg button').forEach(b=>b.onclick=()=>setLang(b
 const money=c=>(c/100).toFixed(2).replace('.',',').replace(/,00$/,'')+'\u202f€';
 const per=iv=>iv==='year'?t('per_year'):t('per_month');
 const slotsLeft=k=>SLOTS[k]?+SLOTS[k].left_count:null;
-const find=(tier,founder,iv)=>(PRICES||[]).find(p=>p.tier===tier&&!!p.founder===founder&&p.billing_interval===iv);
+const find=(tier,founder,iv)=>(PRICES||[]).find(p=>p.tier===tier&&p.audience!=='client_coach'&&!!p.founder===founder&&p.billing_interval===iv);
 function slotsHtml(n){
   if(LANG==='en') return 'Only <span class="n">'+n+'</span> spot'+(n>1?'s':'')+' left';
   if(LANG==='nl') return 'Nog <span class="n">'+n+'</span> plaats'+(n>1?'en':'');
