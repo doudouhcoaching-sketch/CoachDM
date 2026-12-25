@@ -462,7 +462,7 @@ const I18N = {
   fv_setup_h:{fr:'Profil F-V — mesures',en:'F-V profile — measurements',nl:'K-S profiel — metingen'},
   fv_gate_h:{fr:'Profil F-V — fonctionnalité Premium',en:'F-V profile — Premium feature',nl:'K-S profiel — Premium functie'},
   fv_gate_p:{fr:'Le test de saut simple est gratuit pour tous. Le Profil Force-Vitesse complet — analyse Samozino, recommandations et historique — est inclus dans l’abonnement. Abonne-toi directement ici, sans quitter la page.',en:'The simple jump test is free for everyone. The full Force-Velocity profile — Samozino analysis, recommendations and history — is included with your subscription. Subscribe right here, without leaving the page.',nl:'De eenvoudige sprongtest is gratis voor iedereen. Het volledige Kracht-Snelheid profiel — Samozino-analyse, aanbevelingen en geschiedenis — is inbegrepen in je abonnement. Abonneer je hier, zonder de pagina te verlaten.'},
-  pw_native:{fr:'Les abonnements ne sont pas disponibles dans cette version de l\u2019app.',en:'Subscriptions are not available in this version of the app.',nl:'Abonnementen zijn niet beschikbaar in deze versie van de app.'},
+  pw_native:{fr:'Tu peux activer Premium dans l’app : Moi › Abonnement.',en:'You can activate Premium in the app: Me › Subscription.',nl:'Je kan Premium activeren in de app: Ik › Abonnement.'},
   pw_year:{fr:'/an',en:'/year',nl:'/jaar'},
   pw_membre_f:{fr:'Membre Fondateur',en:'Founding Member',nl:'Oprichtend lid'},
   pw_membre:{fr:'Membre',en:'Member',nl:'Lid'},
@@ -615,7 +615,12 @@ document.addEventListener('click',e=>{
 
 /* ── Bandeau live : le coach tient le telephone et lit a voix haute. ── */
 let CUE_T=0;
+/* « Coach DM te corrige » (cdm-corrige.js) : Premium seulement */
+try{ window.CDMC&&CDMC.init({unit:'jump',url:'https://kkcmhviyvttwpaclrjmv.supabase.co',key:'sb_publishable_XA3iF2j17_cNROPNaG9JuQ_1Swkbz8b',
+  cues:()=>CUES,text:c=>cueText(c),lang:()=>LANG,pro:()=>ENT.ok,fixUrl:f=>exDemoUrl(f),fixName:f=>fixName(f),
+  live:()=>!VR.on,ac:()=>{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); return AC; }}); }catch(_){}
 function liveCue(n,cue,ok){
+  try{window.CDMC&&CDMC.cue(n,cue,ok)}catch(_){}
   const el=document.getElementById('livecue'); if(!el) return;
   clearTimeout(CUE_T);
   if(!cue && !ok){ el.hidden=true; return; }
@@ -634,7 +639,7 @@ const ctx=canvas.getContext('2d');
 let du=null;
 let SB=null,UIDG=null;
 
-function applyLang(){
+function applyLang(){setTimeout(()=>{try{window.CDMC&&CDMC.lang()}catch(_){}},0);
   document.documentElement.lang=LANG;
   $('#subline').textContent=t('subline');
   $('#splash-p').textContent=t('splash');
@@ -998,13 +1003,14 @@ async function start(){
        audioUnlock();}
   catch(e){setStatus('st_err_cam');bStart.disabled=false;return;}
   splash.style.display='none';
-  running=true;lastTs=-1;
+  running=true;lastTs=-1;try{window.CDMC&&CDMC.start()}catch(_){}
   bStart.textContent=t('stop');bStart.disabled=false;
   bFlip.disabled=false;bRecal.disabled=false;bRec.disabled=false;bRec.textContent=t('rec_hint');
   resetCalib();
   scheduleFrame();
 }
 function stop(){
+  if(running&&!VR.on)try{window.CDMC&&CDMC.end()}catch(_){}
   running=false;
   if(VR.on)vrAbort();
   recStop();bRec.disabled=true;
@@ -1129,6 +1135,7 @@ async function vrNext(){
 }
 function vrDropModel(){try{landmarker&&landmarker.close();}catch(_){}landmarker=null;}
 function vrEnd(){
+  try{window.CDMC&&CDMC.end()}catch(_){}
   VR.on=false;running=false;
   vrDropModel();   /* repart à zéro pour le direct : modèle lite + horloge MediaPipe neuve */
   try{bStart.textContent=t('start');bStart.disabled=false;}catch(_){}
@@ -1491,6 +1498,7 @@ async function stripeJs(){
   return window.Stripe;
 }
 const IS_NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+if(IS_NATIVE&&I18N.fv_gate_p) ['fr','en','nl'].forEach(l=>{ I18N.fv_gate_p[l]=I18N.fv_gate_p[l].replace(/ [^.]*\.$/,''); });
 function pwSlotsLeft(kind){const r=(PW.slots||[]).find(x=>x.kind===kind);return r?+r.left_count:null;}
 async function pwLoad(){
   if(!SB||PW.loading)return;
@@ -1765,7 +1773,7 @@ async function recShareBlob(blob){
 
 bRec.onclick=()=>{RECST.on?recStop():recStart();};
 
-import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(({createClient})=>{
+import('./supabase.js').then(({createClient})=>{
   const sbClient=createClient('https://kkcmhviyvttwpaclrjmv.supabase.co','sb_publishable_XA3iF2j17_cNROPNaG9JuQ_1Swkbz8b');
   SB=sbClient;
   cuesLoad(sbClient); /* phrases publiques : pas besoin d'attendre la session */
@@ -1892,6 +1900,7 @@ try{document.fonts.load('800 300px Manrope');document.fonts.load('700 44px Manro
 })();
 </script>
 <script src="cdm-track.js"></script>
+<script src="cdm-corrige.js"></script>
 <script src="cdm-ui.js"></script>
 </body>
 </html>

@@ -426,7 +426,7 @@ const I18N = {
   rec_cap_msg:{fr:'Limite de 10 minutes atteinte — appuie sur ⬇ pour enregistrer ta vidéo.',en:'10-minute limit reached — tap ⬇ to save your video.',nl:'Limiet van 10 minuten bereikt — tik op ⬇ om je video te bewaren.'},
   b_ovs:{fr:'⚠ Overstride',en:'⚠ Overstride',nl:'⚠ Overstride'},
   vbt_gate_h:{fr:'Analyse Pro (Technique) — fonctionnalité Premium',en:'Pro Analysis (Technique) — Premium feature',nl:'Pro-analyse (Techniek) — Premium functie'},
-  vbt_gate_p:{fr:'La cadence en direct et le compteur de pas sont gratuits pour tous. L\'Analyse Pro — inclinaison du tronc, oscillation verticale en cm, temps de contact au sol et détection de l\'overstride (pied qui atterrit trop loin devant) — est incluse dans l’abonnement. Abonne-toi directement ici, sans quitter la page.',en:'Live cadence and step counting are free for everyone. Pro Analysis — trunk lean, vertical oscillation in cm, ground contact time and overstride detection (foot landing too far ahead) — is for the subscription. Subscribe right here, without leaving the page.',nl:'Live cadans en stappen tellen zijn gratis voor iedereen. Pro-analyse — romphelling, verticale oscillatie in cm, grondcontacttijd en overstride-detectie (voet die te ver vooruit landt) — is voor de abonnement. Abonneer je hier, zonder de pagina te verlaten.'},
+  vbt_gate_p:{fr:'La cadence en direct et le compteur de pas sont gratuits pour tous. L\'Analyse Pro — inclinaison du tronc, oscillation verticale en cm, temps de contact au sol et détection de l\'overstride (pied qui atterrit trop loin devant) — est incluse dans l’abonnement. Abonne-toi directement ici, sans quitter la page.',en:'Live cadence and step counting are free for everyone. Pro Analysis — trunk lean, vertical oscillation in cm, ground contact time and overstride detection (foot landing too far ahead) — is included in the subscription. Subscribe right here, without leaving the page.',nl:'Live cadans en stappen tellen zijn gratis voor iedereen. Pro-analyse — romphelling, verticale oscillatie in cm, grondcontacttijd en overstride-detectie (voet die te ver vooruit landt) — zit in het abonnement. Abonneer je hier, zonder de pagina te verlaten.'},
   pw_year:{fr:'/an',en:'/year',nl:'/jaar'},
   pw_membre_f:{fr:'Membre Fondateur',en:'Founding Member',nl:'Oprichtend lid'},
   pw_membre:{fr:'Membre',en:'Member',nl:'Lid'},
@@ -436,7 +436,7 @@ const I18N = {
   pw_coach_link_a:{fr:'Voir les offres Coach',en:'See Coach plans',nl:'Bekijk Coach-abonnementen'},
   pw_choose:{fr:'Choisir cette offre',en:'Choose this plan',nl:'Kies dit abonnement'},
   pw_month:{fr:'/mois',en:'/month',nl:'/maand'},
-  pw_native:{fr:'Les abonnements ne sont pas disponibles dans cette version de l\u2019app.',en:'Subscriptions are not available in this version of the app.',nl:'Abonnementen zijn niet beschikbaar in deze versie van de app.'},
+  pw_native:{fr:'Tu peux activer Premium dans l’app : Moi › Abonnement.',en:'You can activate Premium in the app: Me › Subscription.',nl:'Je kan Premium activeren in de app: Ik › Abonnement.'},
   pw_note20:{fr:'Jusqu\'à 20 clients actifs',en:'Up to 20 active clients',nl:'Tot 20 actieve klanten'},
   pw_note30:{fr:'Jusqu\'à 30 clients actifs — exclusivité fondateur',en:'Up to 30 active clients — founder exclusive',nl:'Tot 30 actieve klanten — exclusief voor oprichters'},
   pw_note50:{fr:'Jusqu\'à 50 clients actifs',en:'Up to 50 active clients',nl:'Tot 50 actieve klanten'},
@@ -580,7 +580,12 @@ document.addEventListener('click',e=>{
 
 /* ── Bandeau live : le coach tient le telephone et lit a voix haute. ── */
 let CUE_T=0;
+/* « Coach DM te corrige » (cdm-corrige.js) : Premium seulement */
+try{ window.CDMC&&CDMC.init({unit:'min',url:'https://kkcmhviyvttwpaclrjmv.supabase.co',key:'sb_publishable_XA3iF2j17_cNROPNaG9JuQ_1Swkbz8b',
+  cues:()=>CUES,text:c=>cueText(c),lang:()=>LANG,pro:()=>ENT.ok,fixUrl:f=>exDemoUrl(f),fixName:f=>fixName(f),
+  live:()=>!VR.on,ac:()=>{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); return AC; }}); }catch(_){}
 function liveCue(n,cue,ok){
+  try{window.CDMC&&CDMC.cue(n,cue,ok)}catch(_){}
   const el=document.getElementById('livecue'); if(!el) return;
   clearTimeout(CUE_T);
   if(!cue && !ok){ el.hidden=true; return; }
@@ -606,7 +611,7 @@ let SB=null,UIDG=null;
 const ENT={known:false,ok:false};
 let PRO=false;
 
-function applyLang(){
+function applyLang(){setTimeout(()=>{try{window.CDMC&&CDMC.lang()}catch(_){}},0);
   document.documentElement.lang=LANG;
   $('#subline').textContent=t('subline');
   $('#splash-p').textContent=t('splash');
@@ -1094,7 +1099,7 @@ async function start(){
   try{ video.srcObject=null; }catch(_){}
     splash.style.display='flex';bStart.disabled=false;return;
   }
-  running=true;lastTs=-1;
+  running=true;lastTs=-1;try{window.CDMC&&CDMC.start()}catch(_){}
   bStart.textContent=t('stop');bStart.disabled=false;
   bFlip.disabled=false;bReset.disabled=false;bRec.disabled=false;bRec.textContent=t('rec_hint');
   S.mode='ready';S.lastGoodTs=0;S.good=0;lastFrameTs=null;
@@ -1104,6 +1109,7 @@ async function start(){
   scheduleFrame();
 }
 function stop(){
+  if(running&&!VR.on)try{window.CDMC&&CDMC.end()}catch(_){}
   running=false;
   if(VR.on)vrAbort();
   recStop();bRec.disabled=true;
@@ -1120,7 +1126,7 @@ function stop(){
   pillTxt.textContent='';pill.classList.remove('ok','warn','err');lastStatus='';
 }
 bStart.onclick=()=>{running?stop():start();};
-bReset.onclick=()=>{if(running)resetSet();};
+bReset.onclick=()=>{if(running){resetSet();try{window.CDMC&&CDMC.start()}catch(_){}}};
 bFlip.onclick=async()=>{
   if(!running)return;
   facing=facing==='environment'?'user':'environment';
@@ -1226,6 +1232,7 @@ async function vrNext(){
 }
 function vrDropModel(){try{landmarker&&landmarker.close();}catch(_){}landmarker=null;}
 function vrEnd(){
+  try{window.CDMC&&CDMC.end()}catch(_){}
   VR.on=false;running=false;
   vrDropModel();   /* repart à zéro pour le direct : modèle lite + horloge MediaPipe neuve */
   try{bStart.textContent=t('start');bStart.disabled=false;}catch(_){}
@@ -1275,6 +1282,7 @@ async function stripeJs(){
   return window.Stripe;
 }
 const IS_NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+if(IS_NATIVE&&I18N.vbt_gate_p) ['fr','en','nl'].forEach(l=>{ I18N.vbt_gate_p[l]=I18N.vbt_gate_p[l].replace(/ [^.]*\.$/,''); });
 function pwSlotsLeft(kind){const r=(PW.slots||[]).find(x=>x.kind===kind);return r?+r.left_count:null;}
 async function pwLoad(){
   if(!SB||PW.loading)return;
@@ -1647,7 +1655,7 @@ async function recShareBlob(blob){
 
 bRec.onclick=()=>{RECST.on?recStop():recStart();};
 
-import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(({createClient})=>{
+import('./supabase.js').then(({createClient})=>{
   const sbClient=createClient('https://kkcmhviyvttwpaclrjmv.supabase.co','sb_publishable_XA3iF2j17_cNROPNaG9JuQ_1Swkbz8b');
   SB=sbClient;
   cuesLoad(sbClient); /* phrases publiques : pas besoin d'attendre la session */
@@ -1757,6 +1765,7 @@ try{document.fonts.load('800 300px Manrope');document.fonts.load('700 44px Manro
 })();
 </script>
 <script src="cdm-track.js"></script>
+<script src="cdm-corrige.js"></script>
 <script src="cdm-ui.js"></script>
 </body>
 </html>
